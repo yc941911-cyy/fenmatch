@@ -1,0 +1,6 @@
+import {
+  "yc941911-cyy/fenmatch",
+  "moonbitlang/core/json",
+}
+
+pkgtype(kind: "executable")
