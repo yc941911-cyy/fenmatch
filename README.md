@@ -6,6 +6,8 @@ FenMatch 是一个只依赖 MoonBit 标准库的对账库，同时提供离线�
 
 ## 先看一次完整核对
 
+**下载网页**　打开 [GitHub Releases](https://github.com/yc941911-cyy/fenmatch/releases)，在版本的 Assets 中选择 `FenMatch.html`，保存后双击打开。网页内置示例和模板，无需安装开发工具。希望自行编译时，可直接跳到下方的「从源码运行」。
+
 拿到构建好的 **FenMatch.html** 后，直接在现代浏览器里打开。页面启动时会载入[订单表示例](examples/orders.csv)和[流水表示例](examples/payments.csv)，开启拆款和退款合并。可以断网使用。
 
 1. 先看「待核对」。示例有 13 行订单、14 行流水，共 13 组，9 组核平，4 组待核对。
@@ -111,6 +113,8 @@ npm test
 node tools/benchmark.mjs
 moon package --list
 ```
+
+在 Windows 上，较深的解压目录可能使 MoonBit 编译标准库时遇到路径长度限制。若 `moon package --list` 报 `Sys_error` 或 `Invalid argument`，可将项目解压到较短的目录，或通过 `moon package --list --target-dir C:\tmp\fenmatch-build` 指定一个较短的可写构建路径。
 
 `npm test` 在 Wasm GC 和 JS 上执行同一套 MoonBit 测试，再构建网页并运行 Node 集成测试。其中一项用独立的 BigInt 计算校验 2,500 组乱序拆款和退款。容量测试构造两张各 50,000 行、顺序相反的表，检查合计、行号、导出数量和超限拒绝。耗时随机器而变。[GitHub Actions 配置](.github/workflows/ci.yml)也会执行检查并将单文件网页保存为构建产物。
 
