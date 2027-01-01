@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light">
+<title>FenMatch · 订单对账</title>
+<style>/* @style */</style>
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5m-13 4v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+<symbol id="i-secure" viewBox="0 0 24 24"><path d="M12 22C4 18 4 15 4 5l8-3 8 3c0 10 0 13-8 17ZM8.5 12l2.5 2.5 5-5"/></symbol>
+<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4 2.8c-1 .5-1 1.2-1 2.2m0 3h.01"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></symbol>
+<symbol id="i-next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H5V2h1m8 0v6h5M9 12h6m-6 4h6"/></symbol>
+<symbol id="i-clear" viewBox="0 0 24 24"><path d="M20 6H4m2 0 1 15h10l1-15M10 3h4m-4 7v7m4-7v7"/></symbol>
+</svg>
+<header><div class="frame bar">
+  <div class="wordmark"><svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#164f43"/><path d="M8 10h18m-18 7h9m-9 7h4" fill="none" stroke="white" stroke-width="3.3" stroke-linecap="round"/><path d="m17 22 4 4 8-10" fill="none" stroke="#c4fc93" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/></svg>FenMatch</div>
+  <div class="tools">
+    <span class="secure"><svg class="icon"><use href="#i-secure"/></svg>仅在本机处理</span>
+    <button class="link" id="help"><svg class="icon"><use href="#i-help"/></svg>使用说明</button>
+  </div>
+</div></header>
+<main class="frame">
+  <div class="mast">
+    <div>
+      <div class="hline"><h1>订单对账</h1><span id="sourceTag">示例数据</span></div>
+      <p id="sourceLine">正在载入本地示例…</p>
+    </div>
+    <div class="actions">
+      <button id="reset" class="link" hidden><svg class="icon"><use href="#i-clear"/></svg>清空</button>
+      <button id="export" class="button"><svg class="icon"><use href="#i-down"/></svg>导出报告</button>
+      <button id="start" class="button primary"><svg class="icon"><use href="#i-up"/></svg>导入 CSV</button>
+    </div>
+  </div>
+  <noscript>请使用开启 JavaScript 的现代浏览器打开此离线文件。</noscript>
+  <div id="notice" class="alert" role="alert" hidden></div>
+  <div class="overview">
+    <section class="hero">
+      <div class="heroCopy">
+        <h2>已核平</h2>
+        <div class="score"><b id="matches">—</b> <span id="total">/ — 组</span></div>
+        <div id="remaining"></div>
+      </div>
+      <div class="dial" aria-hidden="true">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="progress" id="progress" cx="60" cy="60" r="52" pathLength="100"/></svg>
+        <strong id="rate">—</strong>
+      </div>
+    </section>
+    <section class="balance">
+      <div class="sectionhead"><h2>可比金额</h2><button id="scope" class="link"><span id="compared"></span><svg class="icon"><use href="#i-help"/></svg></button></div>
+      <div class="numbers">
+        <div><span>订单应收</span><strong id="expected">—</strong></div>
+        <div><span>流水实收</span><strong id="received">—</strong></div>
+        <div><span>净差额</span><strong id="net">—</strong></div>
+      </div>
+      <div class="calculation"><span id="gross"></span><span id="notCounted"></span></div>
+    </section>
+  </div>
+  <section class="ledger">
+    <div class="toolbar">
+      <div class="tabs" role="group" aria-label="筛选核对结果">
+        <button data-view="review">待核对 <span id="countReview"></span></button>
+        <button data-view="ok">已核平 <span id="countOk"></span></button>
+        <button data-view="all">全部 <span id="countAll"></span></button>
+      </div>
+      <div class="filters">
+        <select id="status" aria-label="按差异类型筛选"><option value="">全部类型</option></select>
+        <label class="search"><svg class="icon"><use href="#i-search"/></svg><input id="query" type="search" placeholder="搜索单号或流水号" aria-label="搜索单号或流水号"></label>
+      </div>
+    </div>
+    <div class="scroll">
+      <table><thead><tr>
+        <th>订单号</th><th>核对结果</th><th>应收金额</th><th>实收金额</th><th>差额</th><th>来源行 <span class="hint">订单 / 流水</span></th><th><span class="sr">查看详情</span></th>
+      </tr></thead><tbody id="rows"></tbody></table>
+    </div>
+    <div id="empty" hidden></div>
+    <div class="pagination">
+      <span id="shown" role="status"></span>
+      <span class="pagers"><button id="prev" aria-label="上一页"><svg class="icon flip"><use href="#i-next"/></svg></button><span id="page"></span><button id="next" aria-label="下一页"><svg class="icon"><use href="#i-next"/></svg></button></span>
+    </div>
+  </section>
+  <footer><span>金额单位为元，差额 = 实收 − 应收。点击任一行查看核对依据。</span><span>FenMatch 0.1 · MoonBit</span></footer>
+</main>
+<dialog id="importBox" aria-labelledby="importTitle">
+  <div class="dialoghead"><h2 id="importTitle">导入两张表</h2><button class="close" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <p>选择同一账期、同一币种的两份 UTF-8 文本，每份最多 8 MiB、50,000 条。文件不会上传。</p>
+  <div class="sides" id="sides"></div>
+  <label class="tick"><input id="split" type="checkbox">合并同一订单的拆款和退款</label>
+  <p class="explain">需提供全表唯一的流水号，退款须为负数。未开启时，多笔流水将标记为重复待查。</p>
+  <div id="invalid" class="alert" hidden role="alert"></div>
+  <div class="dialogfoot"><button class="link" id="sampleFiles">下载两表模板</button><button class="button primary" id="run">开始核对</button></div>
+</dialog>
+<dialog id="detailBox" aria-labelledby="detailTitle">
+  <div class="dialoghead"><h2 id="detailTitle">核对依据</h2><button class="close" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div id="detailBody"></div>
+</dialog>
+<dialog id="exportBox" aria-labelledby="exportTitle">
+  <div class="dialoghead"><h2 id="exportTitle">导出本地报告</h2><button class="close" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <p>CSV 提供核对结果和原表行号。JSON 另含所选列的原始金额、流水号等明细，请妥善保存。</p>
+  <div class="choices">
+    <button id="visibleCSV">当前筛选 · CSV <span></span></button>
+    <button id="allCSV">全部明细 · CSV <span></span></button>
+    <button id="fullJSON">完整报告 · JSON <span></span></button>
+  </div>
+  <p class="explain">为防止表格软件自动转成数值或公式，部分标识符会加前置单引号。精确交换请用 JSON。</p>
+</dialog>
+<dialog id="manual" aria-labelledby="helpTitle">
+  <div class="dialoghead"><h2 id="helpTitle">如何核对两张表</h2><button class="close" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <h3>1　准备同一范围的导出文件</h3>
+  <p>一张订单表，一张支付或结算流水表。需要相同的订单号口径、账期、币种和金额口径。请先处理手续费、取消单、跨期结算和汇率。缺少流水只说明此表没有对应记录。</p>
+  <h3>2　指定列并选择是否合并</h3>
+  <p>按文本匹配单号，去掉两端空白，保留大小写和前导零。金额写作 128.50 或 -10，不带货币符号和千位分隔符。每条流水一行，拆款和退款合并需勾选并指定唯一流水号。没有独立流水号时请保持关闭。</p>
+  <h3>3　先看差异，再看合计</h3>
+  <p>每个有效单号算一组，无效单号逐行列出。仅在两侧都有记录、金额有效且无重复歧义时比较金额。实收减应收得到净差额，逐组差额取绝对值再相加，可避免多收和少收相互抵消。没有可比组时合计显示为横线。</p>
+  <p>“来源行”是 CSV 文本记录的起始物理行，表头和空行也计入行号。多行引号字段可能使它与表格软件中的行号不同。</p>
+  <h3>本地处理</h3>
+  <p>不发起网络请求，不写入浏览器存储。刷新或清空可移除当前报告，已下载的文件仍保留在设备上。结果用于人工复核，不会更改源文件或发起交易。</p>
+  <div class="dialogfoot"><button class="link" id="licenses">开源许可</button><button id="back" data-close class="button primary">知道了</button></div>
+</dialog>
+<dialog id="legal" aria-labelledby="legalTitle"><div class="dialoghead"><h2 id="legalTitle">开源许可</h2><button class="close" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div><pre id="licenseText"></pre></dialog>
+<dialog id="templates" aria-labelledby="templatesTitle">
+  <div class="dialoghead"><h2 id="templatesTitle">下载虚构示例</h2><button class="close" data-close aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="choices"><button id="sampleA">订单表模板 <span>CSV</span></button><button id="sampleB">流水表模板 <span>CSV</span></button></div>
+  <p>下载后以文本方式导入单号列，避免表格软件删除前导零。编辑完成后另存为 UTF-8 CSV。</p>
+</dialog>
+<script type="module">
+/* @engine */
+</script>
+</body>
+</html>
