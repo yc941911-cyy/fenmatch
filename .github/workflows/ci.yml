@@ -1,0 +1,57 @@
+name: FenMatch checks
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install the stable MoonBit SDK in runner temp
+        shell: bash
+        run: |
+          set -euo pipefail
+          export MOON_HOME="$RUNNER_TEMP/moon"
+          mkdir -p "$MOON_HOME/lib"
+          cd "$RUNNER_TEMP"
+          base=https://cli.moonbitlang.com
+          archive=moonbit-linux-x86_64.tar.gz
+          curl -fsSL --retry 3 "$base/binaries/latest/$archive" -o "$archive"
+          curl -fsSL --retry 3 "$base/binaries/latest/$archive.sha256" -o "$archive.sha256"
+          sha256sum --check "$archive.sha256"
+          tar xzf "$archive" -C "$MOON_HOME"
+          chmod +x "$MOON_HOME"/bin/*
+          curl -fsSL --retry 3 "$base/cores/core-latest.tar.gz" -o core.tar.gz
+          tar xzf core.tar.gz -C "$MOON_HOME/lib"
+          export PATH="$MOON_HOME/bin:$PATH"
+          moon version --all
+          moon -C "$MOON_HOME/lib/core" bundle --target js --warn-list -a
+          moon -C "$MOON_HOME/lib/core" bundle --target wasm-gc --warn-list -a
+          echo "MOON_HOME=$MOON_HOME" >> "$GITHUB_ENV"
+          echo "$MOON_HOME/bin" >> "$GITHUB_PATH"
+      - name: Check both targets and run the example
+        run: |
+          moon fmt --check
+          moon check --target wasm-gc --deny-warn
+          moon check --target js --deny-warn
+          moon run cmd/main --target wasm-gc
+      - name: Run tests, build the app and inspect the registry archive
+        run: |
+          npm test
+          node tools/benchmark.mjs
+          moon package --list
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: FenMatch-offline
+          path: dist/FenMatch.html
+          if-no-files-found: error
+          retention-days: 7
