@@ -1,0 +1,93 @@
+// Generated file, DON'T EDIT IT
+package "yc941911-cyy/fenmatch"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn format_fen(Int64) -> String
+
+pub fn layout(Sheet, payment~ : Bool) -> Layout
+
+pub fn parse_fen(String) -> Int64?
+
+pub fn parse_sheet(String, delimiter? : String) -> Sheet raise InputError
+
+pub fn reconcile(String, String, order_id? : String, due? : String, payment_id? : String, paid? : String, reference? : String, split? : Bool, order_sep? : String, payment_sep? : String) -> Report raise InputError
+
+pub fn rows_csv(Array[Finding]) -> String
+
+// Errors
+#derive(Eq)
+pub(all) suberror InputError {
+  InputError(String)
+}
+
+// Types and methods
+#derive(@json.FromJson, @json.ToJson)
+pub struct Evidence {
+  line : Int32
+  raw : String
+  tx : String
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub struct Finding {
+  id : String
+  status : String
+  notes : Array[String]
+  expected : String?
+  received : String?
+  delta : String?
+  orders : Array[Evidence]
+  payments : Array[Evidence]
+}
+pub fn Finding::label(Self) -> String
+
+#derive(@json.ToJson)
+pub struct Layout {
+  headers : Array[String]
+  delimiter : String
+  count : Int32
+  id : String
+  amount : String
+  reference : String
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub struct Report {
+  summary : Summary
+  findings : Array[Finding]
+}
+pub fn Report::to_csv(Self, review_only? : Bool) -> String
+
+#derive(@json.ToJson)
+pub struct Row {
+  line : Int32
+  cells : Array[String]
+}
+
+pub struct Sheet {
+  headers : Array[String]
+  rows : Array[Row]
+  delimiter : String
+}
+
+#derive(@json.FromJson, @json.ToJson)
+pub struct Summary {
+  orders : Int32
+  payments : Int32
+  groups : Int32
+  matched : Int32
+  review : Int32
+  comparable : Int32
+  expected : String
+  received : String
+  net : String
+  gross : String
+}
+
+// Type aliases
+
+// Traits

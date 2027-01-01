@@ -1,0 +1,13 @@
+_build/
+target/
+dist/
+.mooncakes/
+.DS_Store
+Thumbs.db
+node_modules/
+*.local
+*.env
+*.csv
+!examples/*.csv
+*.xlsx
+*.log

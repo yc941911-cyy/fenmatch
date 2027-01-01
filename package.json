@@ -1,0 +1,14 @@
+{
+  "name": "fenmatch",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Local order and payment reconciliation powered by MoonBit",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "moon build --target js --release --deny-warn && node tools/build.mjs",
+    "test": "moon test --target wasm-gc --deny-warn && moon test --target js --deny-warn && npm run build && node --test tests/*.test.mjs",
+    "demo": "node tools/cli.mjs examples/orders.csv examples/payments.csv --split"
+  }
+}

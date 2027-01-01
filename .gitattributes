@@ -1,0 +1,3 @@
+* text=auto eol=lf
+*.mbt linguist-language=MoonBit
+*.mbti linguist-generated=true
